@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal do Engenheiro: Aula 3 - DQL e Inteligência de Dados</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-black: #121212;
+            --color-dark-grey: #1e1e1e;
+            --color-blue: #0056b3;
+            --color-blue-light: #e0f0ff;
+            --color-orange: #ff7518;
+            --color-orange-hover: #e65c00;
+            --color-white: #ffffff;
+            --color-text-main: #333333;
+            --color-text-muted: #666666;
+            --color-success: #28a745;
+            --color-error: #dc3545;
+            --color-level: #6f42c1;
+            --sidebar-width: 280px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        html { scroll-behavior: smooth; }
+        body { background-color: #f4f7f6; color: var(--color-text-main); display: flex; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { width: var(--sidebar-width); background-color: var(--color-black); color: var(--color-white); height: 100vh; position: fixed; display: flex; flex-direction: column; border-right: 4px solid var(--color-blue); }
+        .sidebar-header { padding: 2rem 1.5rem; background-color: var(--color-dark-grey); border-bottom: 1px solid #333; text-align: center; }
+        .sidebar-header h2 { color: var(--color-orange); font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .sidebar-header p { font-size: 0.85rem; color: #aaa; }
+        .sidebar-menu { list-style: none; padding: 1rem 0; flex-grow: 1; overflow-y: auto; }
+        .sidebar-menu li a { display: block; padding: 0.8rem 1.5rem; color: #ccc; text-decoration: none; font-weight: 600; transition: all 0.3s ease; border-left: 4px solid transparent; font-size: 0.95rem; }
+        .sidebar-menu li a:hover { background-color: var(--color-dark-grey); color: var(--color-white); border-left: 4px solid var(--color-orange); }
+
+        /* --- CONTEÚDO PRINCIPAL --- */
+        .main-content { margin-left: var(--sidebar-width); padding: 3rem 4rem; width: calc(100% - var(--sidebar-width)); max-width: 1200px; }
+        section { background: var(--color-white); padding: 2.5rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 3rem; border-top: 5px solid var(--color-blue); }
+        h2.section-title { color: var(--color-blue); font-size: 2rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid #eee; }
+        h3 { color: var(--color-black); margin: 1.5rem 0 1rem; font-size: 1.3rem; border-left: 4px solid var(--color-orange); padding-left: 10px; }
+        .level-badge { display: inline-block; background-color: var(--color-level); color: white; padding: 0.2rem 0.8rem; border-radius: 20px; font-size: 0.9rem; margin-bottom: 1rem; font-weight: 600; }
+        p, ul, ol { font-size: 1.05rem; line-height: 1.7; margin-bottom: 1rem; }
+        ul { padding-left: 1.5rem; }
+        .highlight-en { color: var(--color-blue); font-weight: 600; font-style: italic; }
+
+        /* --- COMPONENTES VISUAIS --- */
+        .alert { background-color: #fff4e6; border-left: 5px solid var(--color-orange); padding: 1.5rem; border-radius: 0 4px 4px 0; margin: 1.5rem 0; }
+        .mission-box { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 1.5rem; margin-bottom: 1.5rem; border-left: 4px solid var(--color-level); }
+        .mission-box h4 { color: var(--color-level); margin-bottom: 0.5rem; }
+        
+        .code-container { position: relative; margin: 1rem 0; border-radius: 6px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .code-header { background-color: #333; color: #aaa; padding: 0.5rem 1rem; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+        .copy-btn { background-color: var(--color-orange); color: var(--color-white); border: none; padding: 0.4rem 0.8rem; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: background 0.2s; }
+        .copy-btn:hover { background-color: var(--color-orange-hover); }
+        pre { background-color: var(--color-dark-grey); color: #d4d4d4; padding: 1.5rem; overflow-x: auto; margin: 0; max-height: 400px; }
+        code { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.95rem; }
+
+        /* --- ACCORDION --- */
+        .accordion { background-color: var(--color-black); color: var(--color-white); cursor: pointer; padding: 1.2rem; width: 100%; border: none; text-align: left; outline: none; font-size: 1.1rem; font-weight: 600; transition: 0.3s; border-radius: 4px; margin-top: 10px; display: flex; justify-content: space-between; }
+        .active, .accordion:hover { background-color: var(--color-blue); }
+        .panel { padding: 0 1.2rem; background-color: var(--color-blue-light); max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; border-left: 3px solid var(--color-blue); margin-bottom: 15px; border-radius: 0 0 4px 4px; }
+
+        /* --- QUIZ STYLES --- */
+        .quiz-question { margin-bottom: 2rem; background: #f9f9f9; padding: 1.5rem; border-radius: 6px; border: 1px solid #e1e1e1; }
+        .quiz-question p { font-weight: 600; margin-bottom: 1rem; }
+        .quiz-options label { display: block; padding: 0.8rem; margin-bottom: 0.5rem; background: #fff; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+        .quiz-options label:hover { background: #f1f8ff; }
+        .quiz-options input[type="radio"] { margin-right: 10px; }
+        .quiz-btn { background-color: var(--color-blue); color: white; padding: 1rem 2rem; font-size: 1.1rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; display: block; margin: 2rem auto 0; transition: background 0.3s; }
+        .quiz-btn:hover { background-color: #004494; }
+        #quiz-result { text-align: center; font-size: 1.5rem; font-weight: 700; margin-top: 2rem; padding: 1.5rem; border-radius: 6px; display: none; }
+        .correct-answer { background-color: #d4edda !important; border-color: var(--color-success) !important; color: #155724; font-weight: bold; }
+        .wrong-answer { background-color: #f8d7da !important; border-color: var(--color-error) !important; color: #721c24; }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 4px solid var(--color-blue); }
+            .main-content { margin-left: 0; width: 100%; padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>Portal Tech</h2>
+            <p>Laboratório de Banco de Dados</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#introducao">1. O Desafio (Sprint 3)</a></li>
+            <li><a href="#conceitos">2. Teoria: DQL e CLIL</a></li>
+            <li><a href="#setup">3. Setup: Carga em Massa</a></li>
+            <li><a href="#nivel1">4. Nível 1: O Básico</a></li>
+            <li><a href="#nivel2">5. Nível 2: Filtros Lógicos</a></li>
+            <li><a href="#nivel3">6. Nível 3: Pesquisa Textual</a></li>
+            <li><a href="#nivel4">7. Nível 4: Business Intelligence</a></li>
+            <li><a href="#nivel5">8. Nível 5: O Coração Relacional</a></li>
+            <li><a href="#qna">9. Retrospectiva (Q&A)</a></li>
+            <li><a href="#quiz">10. Teste seus Conhecimentos</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        
+        <section id="introducao">
+            <h2 class="section-title">1. O Desafio (Sprint 3)</h2>
+            <p><strong>Cenário:</strong> O banco de dados está vivo e seguro! Mas um banco de dados não serve apenas para guardar informações; ele serve para <strong>responder perguntas de negócio</strong>.</p>
+            <p>Nesta sprint, você atuará como Engenheiro de Analytics. A diretoria da escola precisa de relatórios urgentes. Sua missão é extrair inteligência dos dados utilizando comandos precisos, sem derrubar a performance do servidor.</p>
+            <div align="center">
+                
+            </div>
+            <div class="alert">
+                <strong>Atenção à Ordem de Execução:</strong> O motor do banco de dados não lê o código de cima para baixo. Primeiro ele localiza a tabela (FROM), depois filtra os dados (WHERE), depois agrupa (GROUP BY) e só no final ele te mostra as colunas (SELECT).
+            </div>
+        </section>
+
+        <section id="conceitos">
+            <h2 class="section-title">2. Teoria: Inglês Técnico e DQL</h2>
+            <p>Chegou a hora de conhecer a <strong>DQL (Data Query Language)</strong>, o idioma da exploração de dados. Vamos traduzir o vocabulário para facilitar a lógica mental:</p>
+            
+            <ul>
+                <li><strong><span class="highlight-en">SELECT</span> (Selecionar):</strong> Escolhe quais colunas você quer ver no relatório final.</li>
+                <li><strong><span class="highlight-en">FROM</span> (De/Origem):</strong> Indica de qual tabela os dados virão.</li>
+                <li><strong><span class="highlight-en">WHERE</span> (Onde):</strong> Filtra as linhas com base em uma condição verdadeira.</li>
+                <li><strong><span class="highlight-en">ORDER BY</span> (Ordenar Por):</strong> Organiza o relatório (ASC para crescente, DESC para decrescente).</li>
+                <li><strong><span class="highlight-en">GROUP BY</span> (Agrupar Por):</strong> Esmaga várias linhas em categorias para gerar métricas.</li>
+                <li><strong><span class="highlight-en">JOIN</span> (Juntar):</strong> Cruza dados de duas ou mais tabelas.</li>
+            </ul>
+        </section>
+
+        <section id="setup">
+            <h2 class="section-title">3. Setup: Carga de Dados Massiva</h2>
+            <p>Para extrair inteligência, precisamos de um volume real de dados. Execute o mega script abaixo para popular nosso banco com dezenas de cursos, docentes e alunos.</p>
+            
+            <div class="code-container">
+                <div class="code-header"><span>SQL - DML Bulk Insert</span><button class="copy-btn" onclick="copyCode(this)">Copiar Código</button></div>
+                <pre><code>USE GestaoEscolar;
+GO
+
+BEGIN TRAN;
+
+    -- Inserindo Cursos Base
+    INSERT INTO CURSO (nome, descricao, carga_horaria) VALUES
+    ('Gestão de TI', 'Governança e ITIL', 1200), ('Análise de Sistemas', 'UML e Requisitos', 1500),
+    ('Banco de Dados Avançado', 'Performance e Tuning', 800), ('Cloud Computing', 'AWS e Azure', 1000),
+    ('Cyber Security', 'Defesa cibernética', 1800), ('DevOps Engineering', 'CI/CD', 1200),
+    ('Machine Learning', 'Modelos preditivos', 1600), ('Deep Learning', 'Redes Neurais', 1400),
+    ('Frontend com React', 'Interfaces dinâmicas', 600), ('Backend com Node.js', 'APIs RESTful', 800);
+
+    -- Inserindo Docentes
+    INSERT INTO DOCENTE (registro, nome, especialidade) VALUES
+    ('DOC-201', 'Grace Hopper', 'Compiladores'), ('DOC-202', 'John von Neumann', 'Arquitetura'),
+    ('DOC-203', 'Claude Shannon', 'Teoria da Informação'), ('DOC-204', 'Dennis Ritchie', 'Sistemas Operacionais'),
+    ('DOC-205', 'Ken Thompson', 'Unix'), ('DOC-206', 'Bjarne Stroustrup', 'C++'),
+    ('DOC-207', 'James Gosling', 'Ecossistema Java'), ('DOC-208', 'Guido van Rossum', 'Python'),
+    ('DOC-209', 'Brendan Eich', 'JavaScript'), ('DOC-210', 'Michael Stonebraker', 'PostgreSQL');
+
+    -- Inserindo Alunos
+    INSERT INTO ALUNO (matricula, nome, data_nascimento) VALUES
+    ('2026-101', 'Alice Fontes', '2004-03-12'), ('2026-102', 'Breno Duarte', '2005-07-22'),
+    ('2026-103', 'Carla Nogueira', '2003-11-05'), ('2026-104', 'Diego Rocha', '2006-01-30'),
+    ('2026-105', 'Elisa Campos', '2004-09-15'), ('2026-106', 'Fábio Marques', '2005-04-10'),
+    ('2026-107', 'Gabriela Silva', '2003-08-08'), ('2026-108', 'Heitor Almeida', '2006-02-25'),
+    ('2026-109', 'Isis Monteiro', '2004-12-01'), ('2026-110', 'João Batista', '2005-05-18');
+
+    -- Criando 10 Turmas (Emparelhando os IDs dos novos cadastros)
+    DECLARE @i INT = (SELECT MAX(id) - 9 FROM CURSO);
+    DECLARE @max_i INT = (SELECT MAX(id) FROM CURSO);
+    WHILE @i <= @max_i
+    BEGIN
+        INSERT INTO TURMA (ano_semestre, curso_id, docente_id) VALUES ('2027.1', @i, @i);
+        SET @i = @i + 1;
+    END
+
+    -- Matriculando os novos alunos nas turmas
+    DECLARE @aluno_id INT = (SELECT MAX(id) - 9 FROM ALUNO);
+    DECLARE @turma_id INT = (SELECT MAX(id) - 9 FROM TURMA);
+    DECLARE @max_aluno INT = (SELECT MAX(id) FROM ALUNO);
+    WHILE @aluno_id <= @max_aluno
+    BEGIN
+        INSERT INTO ALUNO_TURMA (aluno_id, turma_id, data_matricula, nota, faltas)
+        VALUES (@aluno_id, @turma_id, GETDATE(), (RAND() * 10), CAST((RAND() * 5) AS INT));
+        SET @aluno_id = @aluno_id + 1;
+        SET @turma_id = @turma_id + 1;
+    END
+
+COMMIT;
+GO</code></pre>
+            </div>
+        </section>
+
+        <section id="nivel1">
+            <h2 class="section-title">4. Nível 1: O Básico da Projeção e Seleção</h2>
+            <div class="level-badge">Dificuldade: Fácil</div>
+            <p>O primeiro passo de um analista é trazer apenas os dados que importam, evitando usar o asterisco (<code>SELECT *</code>) para não sobrecarregar o banco.</p>
+
+            <div class="mission-box">
+                <h4>Missão 1: Apenas o Essencial</h4>
+                <p>A secretaria precisa de uma lista contendo apenas o nome e a carga horária de todos os cursos oferecidos.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 1</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT nome, carga_horaria 
+FROM CURSO;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 2: O uso do Alias (Apelido)</h4>
+                <p>O RH solicitou a lista de todos os docentes (registro e nome), mas pediu para renomear as colunas no relatório para "Codigo_Professor" e "Nome_Professor".</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 2</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT registro AS Codigo_Professor, nome AS Nome_Professor 
+FROM DOCENTE;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 3: O Filtro Matemático Básico</h4>
+                <p>A diretoria acadêmica quer ver todos os cursos que possuem carga horária estritamente maior que 1000 horas.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 3</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT nome, carga_horaria 
+FROM CURSO 
+WHERE carga_horaria > 1000;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 4: A Busca Exata</h4>
+                <p>O financeiro precisa identificar os dados do aluno com a matrícula específica '2026-105'.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 4</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT id, matricula, nome, data_nascimento 
+FROM ALUNO 
+WHERE matricula = '2026-105';</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="nivel2">
+            <h2 class="section-title">5. Nível 2: Filtros Lógicos e Intervalos</h2>
+            <div class="level-badge">Dificuldade: Intermediário</div>
+            <p>Introduzindo operadores poderosos: <code>AND</code> (E), <code>OR</code> (Ou), <code>BETWEEN</code> (Entre) e <code>IN</code> (Dentro de).</p>
+
+            <div class="mission-box">
+                <h4>Missão 5: Filtrando Intervalos Numéricos (BETWEEN)</h4>
+                <p>Encontre os cursos que possuem carga horária entre 800 e 1200 horas (inclusive).</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 5</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT nome, carga_horaria 
+FROM CURSO 
+WHERE carga_horaria BETWEEN 800 AND 1200;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 6: Intervalos de Datas (AND)</h4>
+                <p>Liste os alunos que nasceram no ano de 2005, utilizando o filtro de datas maior ou igual a 1º de Janeiro e menor ou igual a 31 de Dezembro.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 6</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT matricula, nome, data_nascimento 
+FROM ALUNO 
+WHERE data_nascimento >= '2005-01-01' AND data_nascimento <= '2005-12-31';</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 7: Múltiplas Escolhas Exatas (IN)</h4>
+                <p>A coordenação precisa encontrar rapidamente os professores especializados especificamente em 'Python' ou 'Ecossistema Java'.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 7</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT nome, especialidade 
+FROM DOCENTE 
+WHERE especialidade IN ('Python', 'Ecossistema Java');</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 8: Condições Alternativas (OR)</h4>
+                <p>Encontre as matrículas na tabela ALUNO_TURMA onde o aluno já reprovou por falta (mais de 5) OU tem nota crítica (menor que 5.0).</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 8</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT aluno_id, turma_id, nota, faltas 
+FROM ALUNO_TURMA 
+WHERE faltas > 5 OR nota < 5.0;</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="nivel3">
+            <h2 class="section-title">6. Nível 3: Pesquisa Textual e Ordenação</h2>
+            <div class="level-badge">Dificuldade: Intermediário-Avançado</div>
+            <p>Usamos o operador <code>LIKE</code> aliado ao curinga <code>%</code> para pesquisar fragmentos de texto e o <code>ORDER BY</code> para organizar o relatório.</p>
+
+            <div class="mission-box">
+                <h4>Missão 9: Pesquisa de Prefixo (LIKE)</h4>
+                <p>Pesquise todos os docentes cujos nomes começam com a letra 'G'. O '%' indica que qualquer coisa pode vir depois da letra G.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 9</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT nome, especialidade 
+FROM DOCENTE 
+WHERE nome LIKE 'G%';</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 10: Pesquisa de Fragmento em Múltiplas Colunas</h4>
+                <p>Encontre todos os cursos que possuem a palavra 'Data' em qualquer lugar do nome OU da descrição.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 10</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT nome, descricao 
+FROM CURSO 
+WHERE nome LIKE '%Data%' OR descricao LIKE '%Data%';</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 11: A Simples Ordenação Alfabética</h4>
+                <p>Gere uma lista telefônica de alunos ordenada alfabeticamente pelo nome (Ascendente - ASC).</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 11</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT matricula, nome 
+FROM ALUNO 
+ORDER BY nome ASC;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 12: Ordenação por Múltiplos Critérios</h4>
+                <p>Crie um ranking dos cursos mais longos (Descendente - DESC). Em caso de empate na carga horária, ordene alfabeticamente pelo nome do curso.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 12</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT nome, carga_horaria 
+FROM CURSO 
+ORDER BY carga_horaria DESC, nome ASC;</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="nivel4">
+            <h2 class="section-title">7. Nível 4: Business Intelligence (Agregação)</h2>
+            <div class="level-badge">Dificuldade: Avançado</div>
+            <p>As funções de agregação transformam milhares de linhas brutas em métricas gerenciais, agrupando categorias com o <code>GROUP BY</code>.</p>
+
+            <div class="mission-box">
+                <h4>Missão 13: O Volume Total (COUNT)</h4>
+                <p>Quantos alunos temos cadastrados no total em nossa escola?</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 13</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT COUNT(id) AS Total_Alunos 
+FROM ALUNO;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 14: A Média Matemática (AVG)</h4>
+                <p>Qual é a média exata de carga horária dos cursos oferecidos pela nossa instituição?</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 14</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT AVG(carga_horaria) AS Media_Horas 
+FROM CURSO;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 15: O Agrupamento Base (GROUP BY)</h4>
+                <p>A coordenação quer saber quantas turmas foram abertas por semestre. Agrupe os dados pela coluna 'ano_semestre'.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 15</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT ano_semestre, COUNT(id) AS Total_Turmas 
+FROM TURMA 
+GROUP BY ano_semestre;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 16: O Filtro Pós-Agrupamento (HAVING)</h4>
+                <p>Utilizando a query anterior, exiba APENAS os semestres que tiveram mais de 5 turmas abertas. (Lembre-se: WHERE não funciona em dados agregados).</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 16</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT ano_semestre, COUNT(id) AS Total_Turmas 
+FROM TURMA 
+GROUP BY ano_semestre 
+HAVING COUNT(id) > 5;</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="nivel5">
+            <h2 class="section-title">8. Nível 5: O Coração Relacional (JOINs)</h2>
+            <div class="level-badge">Dificuldade: Boss Final</div>
+            <p>Um ID solto na tabela ALUNO_TURMA não diz nada para um humano. Precisamos conectar os pontos cruzando tabelas através de suas Chaves.</p>
+            <div align="center">
+                
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 17: O Boletim do Aluno (INNER JOIN Simples)</h4>
+                <p>Gere um boletim cruzando a tabela ALUNO_TURMA com a tabela ALUNO para exibir o NOME do aluno junto com sua nota.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 17</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT A.nome AS Nome_Aluno, M.nota, M.faltas
+FROM ALUNO_TURMA M
+INNER JOIN ALUNO A ON M.aluno_id = A.id;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 18: Quem leciona onde?</h4>
+                <p>Cruze a tabela TURMA com a tabela DOCENTE para descobrir qual semestre está vinculado a qual professor.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 18</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT T.ano_semestre, D.nome AS Professor, D.especialidade
+FROM TURMA T
+INNER JOIN DOCENTE D ON T.docente_id = D.id;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 19: O Relatório Mestre (Cruzando 3 Tabelas)</h4>
+                <p>Gere o relatório definitivo exibindo o Semestre, o Nome do Curso e o Nome do Professor. O comando precisa amarrar Turma, Curso e Docente ao mesmo tempo!</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 19</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT 
+    T.ano_semestre, 
+    C.nome AS Curso, 
+    D.nome AS Professor, 
+    C.carga_horaria
+FROM TURMA T
+INNER JOIN CURSO C ON T.curso_id = C.id
+INNER JOIN DOCENTE D ON T.docente_id = D.id;</code></pre>
+                </div>
+            </div>
+
+            <div class="mission-box">
+                <h4>Missão 20: A Auditoria de Órfãos (LEFT JOIN)</h4>
+                <p>Precisamos saber se existe algum Curso cadastrado no sistema que ainda NÃO possui nenhuma turma vinculada a ele. O LEFT JOIN traz a tabela Curso inteira, e o WHERE IS NULL acha o vazio.</p>
+                <div class="code-container">
+                    <div class="code-header"><span>SQL - Missão 20</span><button class="copy-btn" onclick="copyCode(this)">Copiar</button></div>
+                    <pre><code>SELECT C.nome AS Curso_Sem_Turma, T.id AS ID_Turma
+FROM CURSO C
+LEFT JOIN TURMA T ON C.id = T.curso_id
+WHERE T.id IS NULL;</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="qna">
+            <h2 class="section-title">9. Retrospectiva (Q&A)</h2>
+            <button class="accordion">Por que o comando SELECT * é visto como má prática? <span>+</span></button>
+            <div class="panel"><p>Porque ele obriga o servidor a buscar no disco, processar e trafegar pela rede absolutamente todas as colunas de uma tabela, mesmo que você só precisasse ver o "nome" do aluno, desperdiçando muito processamento e memória.</p></div>
+
+            <button class="accordion">Qual a diferença entre o WHERE e o HAVING? <span>+</span></button>
+            <div class="panel"><p>O <code>WHERE</code> filtra as linhas "crudas" antes de qualquer cálculo, lendo diretamente da tabela. O <code>HAVING</code> filtra as categorias só depois que elas já foram agrupadas e calculadas matematicamente pelo <code>GROUP BY</code>.</p></div>
+
+            <button class="accordion">O que o INNER JOIN faz na prática? <span>+</span></button>
+            <div class="panel"><p>Ele cria a intersecção exata. O <code>INNER JOIN</code> retorna uma linha no relatório APENAS se a chave primária de uma tabela encontrar o seu par exato na chave estrangeira da outra tabela. Se o aluno estiver matriculado, ele aparece; se não estiver, ele some do resultado.</p></div>
+        </section>
+
+        <section id="quiz">
+            <h2 class="section-title">10. Teste seus Conhecimentos</h2>
+            <p>Verifique o que você aprendeu nesta Sprint DQL. Clique em "Verificar Respostas" ao final.</p>
+
+            <form id="quizForm">
+                <div class="quiz-question" data-question="1">
+                    <p>1. O que significa a sigla DQL no ecossistema de bancos de dados?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q1" value="wrong"> Data Quality Logic</label>
+                        <label><input type="radio" name="q1" value="correct"> Data Query Language</label>
+                        <label><input type="radio" name="q1" value="wrong"> Data Quantitative Locator</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="2">
+                    <p>2. Na ordem lógica de processamento do SGBD, qual cláusula o motor analisa primeiro?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q2" value="correct"> FROM (Localizar a origem dos dados)</label>
+                        <label><input type="radio" name="q2" value="wrong"> SELECT (Selecionar colunas)</label>
+                        <label><input type="radio" name="q2" value="wrong"> ORDER BY (Ordenar o resultado final)</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="3">
+                    <p>3. Qual operador nós utilizamos aliado à cláusula WHERE para encontrar nomes que terminem com a letra 'A'?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q3" value="wrong"> BETWEEN 'A'</label>
+                        <label><input type="radio" name="q3" value="wrong"> IN ('A')</label>
+                        <label><input type="radio" name="q3" value="correct"> LIKE '%A'</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="4">
+                    <p>4. Se quisermos exibir os cursos mais curtos primeiro no relatório (ordem crescente), usamos:</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q4" value="correct"> ORDER BY carga_horaria ASC</label>
+                        <label><input type="radio" name="q4" value="wrong"> ORDER BY carga_horaria DESC</label>
+                        <label><input type="radio" name="q4" value="wrong"> GROUP BY carga_horaria MIN</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="5">
+                    <p>5. O que a função AVG(nota) realiza em um relatório de Business Intelligence?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q5" value="wrong"> Soma todas as notas da turma.</label>
+                        <label><input type="radio" name="q5" value="correct"> Calcula a média matemática de todas as notas solicitadas.</label>
+                        <label><input type="radio" name="q5" value="wrong"> Retorna a maior nota da turma.</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="6">
+                    <p>6. Sempre que utilizamos a função agregadora COUNT(), qual comando devemos usar para organizar os dados não agregados na consulta?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q6" value="correct"> GROUP BY</label>
+                        <label><input type="radio" name="q6" value="wrong"> ORDER BY</label>
+                        <label><input type="radio" name="q6" value="wrong"> INNER JOIN</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="7">
+                    <p>7. No cruzamento de tabelas, o que caracteriza a cláusula INNER JOIN?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q7" value="correct"> Retorna apenas os registros que possuem correspondência exata em ambas as tabelas cruzadas.</label>
+                        <label><input type="radio" name="q7" value="wrong"> Retorna todos os dados da primeira tabela ignorando os dados da segunda.</label>
+                        <label><input type="radio" name="q7" value="wrong"> Une duas tabelas criando registros duplicados infinitos.</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="8">
+                    <p>8. Para realizar uma auditoria e encontrar um Curso que NÃO tem correspondência na tabela de Turmas, qual tipo de JOIN é mais adequado iniciar a análise?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q8" value="wrong"> INNER JOIN</label>
+                        <label><input type="radio" name="q8" value="wrong"> FULL JOIN</label>
+                        <label><input type="radio" name="q8" value="correct"> LEFT JOIN (Ou RIGHT JOIN dependendo da ordem)</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="9">
+                    <p>9. A consulta: "SELECT * FROM DOCENTE WHERE especialidade IN ('Python', 'Redes');" é equivalente lógico a escrever qual outra consulta com a cláusula OR?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q9" value="wrong"> WHERE especialidade = 'Python' AND especialidade = 'Redes'</label>
+                        <label><input type="radio" name="q9" value="correct"> WHERE especialidade = 'Python' OR especialidade = 'Redes'</label>
+                        <label><input type="radio" name="q9" value="wrong"> WHERE especialidade LIKE 'Python'</label>
+                    </div>
+                </div>
+
+                <div class="quiz-question" data-question="10">
+                    <p>10. Qual a função da cláusula AS em "SELECT nome AS Nome_Aluno"?</p>
+                    <div class="quiz-options">
+                        <label><input type="radio" name="q10" value="wrong"> Ela salva o dado no banco de dados permanentemente.</label>
+                        <label><input type="radio" name="q10" value="correct"> Ela cria um 'Alias' (apelido) temporário apenas para a visualização visual daquela coluna no relatório final.</label>
+                        <label><input type="radio" name="q10" value="wrong"> Ela converte o nome para letras maiúsculas.</label>
+                    </div>
+                </div>
+
+                <button type="button" class="quiz-btn" onclick="avaliarQuiz()">Verificar Respostas</button>
+                <div id="quiz-result"></div>
+            </form>
+        </section>
+
+    </main>
+
+    <script>
+        function copyCode(button) {
+            const preElement = button.parentElement.nextElementSibling;
+            const textToCopy = preElement.innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const originalText = button.innerText;
+                button.innerText = '✓ Copiado';
+                button.style.backgroundColor = '#28a745'; 
+                setTimeout(() => {
+                    button.innerText = originalText;
+                    button.style.backgroundColor = 'var(--color-orange)';
+                }, 2000);
+            });
+        }
+
+        var acc = document.getElementsByClassName("accordion");
+        for (let i = 0; i < acc.length; i++) {
+            acc[i].addEventListener("click", function() {
+                this.classList.toggle("active");
+                var panel = this.nextElementSibling;
+                var icon = this.querySelector('span');
+                if (panel.style.maxHeight) {
+                    panel.style.maxHeight = null;
+                    icon.innerText = "+";
+                } else {
+                    panel.style.maxHeight = panel.scrollHeight + "px";
+                    icon.innerText = "-";
+                } 
+            });
+        }
+
+        function avaliarQuiz() {
+            const form = document.getElementById('quizForm');
+            const questions = document.querySelectorAll('.quiz-question');
+            let acertos = 0;
+            let total = questions.length;
+
+            questions.forEach((q, index) => {
+                const labels = q.querySelectorAll('label');
+                const radios = q.querySelectorAll('input[type="radio"]');
+                let respondida = false;
+
+                labels.forEach(l => l.classList.remove('correct-answer', 'wrong-answer'));
+
+                radios.forEach((radio, i) => {
+                    if (radio.checked) {
+                        respondida = true;
+                        if (radio.value === 'correct') {
+                            acertos++;
+                            labels[i].classList.add('correct-answer');
+                        } else {
+                            labels[i].classList.add('wrong-answer');
+                            radios.forEach((r, j) => {
+                                if(r.value === 'correct') labels[j].classList.add('correct-answer');
+                            });
+                        }
+                    }
+                });
+
+                if (!respondida) {
+                    radios.forEach((r, j) => {
+                        if(r.value === 'correct') labels[j].classList.add('correct-answer');
+                    });
+                }
+            });
+
+            const resultDiv = document.getElementById('quiz-result');
+            resultDiv.style.display = 'block';
+            let percentage = (acertos / total) * 100;
+            
+            if (percentage === 100) {
+                resultDiv.style.backgroundColor = '#d4edda';
+                resultDiv.style.color = '#155724';
+                resultDiv.innerHTML = `🏆 Excelente Analista! Você gabaritou a DQL com ${acertos} de ${total} acertos (${percentage}%).`;
+            } else if (percentage >= 70) {
+                resultDiv.style.backgroundColor = '#fff3cd';
+                resultDiv.style.color = '#856404';
+                resultDiv.innerHTML = `👍 Muito bom! Sua capacidade de extrair dados está afiada. Acertos: ${acertos}/${total} (${percentage}%).`;
+            } else {
+                resultDiv.style.backgroundColor = '#f8d7da';
+                resultDiv.style.color = '#721c24';
+                resultDiv.innerHTML = `📚 Revise os diagramas de relacionamento! Você acertou ${acertos}/${total} (${percentage}%). A prática leva à perfeição!`;
+            }
+        }
+    </script>
+</body>
+</html>
